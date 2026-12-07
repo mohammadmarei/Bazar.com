@@ -40,6 +40,62 @@ function saveBooks() {
     fs.writeFileSync(FILE, JSON.stringify(books, null, 2));
 }
 
+// asks the frontend to remove a book from its cache (server-push invalidation).
+// it is always called before the book is written to the file.
+// if the frontend doesn't answer we only print it, the update still happens
+async function invalidate(id) {
+    if (FRONTEND_URL == '') return;
+    try {
+        const res = await fetch(FRONTEND_URL + '/invalidate/' + id, {
+            method: 'POST',
+            signal: AbortSignal.timeout(2000)
+        });
+        console.log('  invalidate book ' + id + ' sent to the frontend (' + res.status + ')');
+    } catch (err) {
+        console.log('  invalidate book ' + id + ' failed: ' + err.message);
+    }
+}
+
+// every write on the primary gets a bigger number than the one before.
+// it starts from the time, so it keeps growing after the primary restarts.
+// the backup uses it to ignore a sync that arrives after a newer one
+let writeNumber = Date.now();
+const lastSync = {};
+
+// the primary sends the book after the change to the other copy
+async function syncToPeer(book, number) {
+    if (PEER_URL == '') return;
+    try {
+        const res = await fetch(PEER_URL + '/sync/' + book.id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ book: book, number: number }),
+            signal: AbortSignal.timeout(2000)
+        });
+        console.log('  synced book ' + book.id + ' to ' + PEER_URL + ' (' + res.status + ')');
+    } catch (err) {
+        console.log('  sync of book ' + book.id + ' to ' + PEER_URL + ' failed: ' + err.message);
+    }
+}
+
+// a backup doesn't change books itself, it sends the update to the primary
+// and returns the primary's answer
+async function forwardToPrimary(req, res) {
+    console.log('update book ' + req.params.id + ': forwarded to the primary ' + PRIMARY_URL);
+    try {
+        const answer = await fetch(PRIMARY_URL + '/update/' + req.params.id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(req.body || {}),
+            signal: AbortSignal.timeout(5000)
+        });
+        res.status(answer.status).json(await answer.json());
+    } catch (err) {
+        console.log('  primary not responding: ' + err.message);
+        res.status(503).json({ message: 'Primary catalog not available' });
+    }
+}
+
 // query by topic
 app.get('/search/:topic', (req, res) => {
     const topic = req.params.topic.toLowerCase();
@@ -66,7 +122,9 @@ app.get('/info/:id', (req, res) => {
 // update a book
 // the body can have price (new price), quantity (new stock)
 // or change (add/remove from the stock, the order service sends -1)
-app.put('/update/:id', (req, res) => {
+app.put('/update/:id', async (req, res) => {
+    if (!IS_PRIMARY) return forwardToPrimary(req, res);
+
     const book = books.find(b => b.id == req.params.id);
     if (!book) {
         return res.status(404).json({ message: 'Book not found' });
@@ -81,8 +139,9 @@ app.put('/update/:id', (req, res) => {
         return res.status(400).json({ message: 'Wrong values' });
     }
 
-    // the check and the update happen in the same request,
-    // so two orders at the same time can't both take the last copy
+    // the check and the change in memory happen with no await between them,
+    // so two orders at the same time can't both take the last copy,
+    // and every read after this point already gets the new values
     if (newQuantity < 0) {
         console.log('update: not enough stock for ' + book.title);
         return res.status(409).json({ message: 'Not enough stock' });
@@ -90,10 +149,44 @@ app.put('/update/:id', (req, res) => {
 
     book.quantity = newQuantity;
     if (price != undefined) book.price = Number(price);
-    saveBooks();
+    const number = ++writeNumber;
+    const changed = { ...book };
+    console.log('update book ' + book.id + ' (write ' + number + ')');
 
-    console.log('updated:', book);
-    res.json(book);
+    // remove the book from the cache first, then write the file, then tell the backup
+    await invalidate(book.id);
+    saveBooks();
+    console.log('  updated:', changed);
+    await syncToPeer(changed, number);
+
+    res.json(changed);
+});
+
+// the primary sends every changed book here, so the backup has the same data
+app.put('/sync/:id', async (req, res) => {
+    const { book, number } = req.body || {};
+    if (!book || book.id != req.params.id) {
+        return res.status(400).json({ message: 'Wrong sync request' });
+    }
+
+    // two syncs for the same book can arrive in the wrong order,
+    // so we keep only the newest one
+    if (lastSync[book.id] != undefined && number <= lastSync[book.id]) {
+        console.log('sync book ' + book.id + ': old write ' + number + ', ignored');
+        return res.json({ saved: false });
+    }
+    lastSync[book.id] = number;
+
+    // same order as on the primary: memory, then invalidate, then the file
+    const i = books.findIndex(b => b.id == book.id);
+    if (i == -1) books.push(book);
+    else books[i] = book;
+    console.log('sync book ' + book.id + ' from the primary (write ' + number + ')');
+
+    await invalidate(book.id);
+    saveBooks();
+    console.log('  saved:', book);
+    res.json({ saved: true });
 });
 
 app.listen(PORT, () => {
