@@ -1,8 +1,8 @@
 # Bazar.com
 
-Lab 1 for Distributed and Operating Systems, Fall 2026.
+Lab 1 and Lab 2 for Distributed and Operating Systems, Fall 2026.
 
-Bazar.com is a small online book store with four books, built from three microservices.
+Bazar.com is a small online book store with seven books, built from three microservices.
 The services talk to each other with HTTP REST calls, and each one runs in its own Docker
 container.
 
@@ -37,6 +37,57 @@ All services are written in Node.js with Express.
 | order    | `POST /purchase/:id`   | Buys one copy, or fails if the book is out of stock       |
 
 The two topics are `distributed systems` and `undergraduate school`.
+
+## Lab 2: replication and caching
+
+In Lab 2 the frontend gets an in-memory cache and a round-robin load balancer, and the
+catalog and order services run as two replicas each:
+
+```
+client (host) ---> frontend :5000  (cache + round-robin)
+                     |  reads                     |  purchase
+                     v                            v
+          catalog-1 (primary)  catalog-2      order-1     order-2
+             catalog1.json   catalog2.json   orders1.json  orders2.json
+```
+
+- Only `info` and `search` are served from the cache. Purchases and updates always go to the
+  backend.
+- All writes go to catalog-1, the primary. If catalog-2 receives an update, it forwards it to
+  catalog-1. This keeps the two replicas from selling the last copy twice.
+- Before a catalog replica writes a book to its file, it asks the frontend to remove that book
+  from the cache.
+- After writing, catalog-1 sends the new book to catalog-2. After saving an order, each order
+  replica sends it to the other one.
+
+The new books in Lab 2:
+
+| ID | Title                            | Topic                | Stock | Price |
+|----|----------------------------------|----------------------|-------|-------|
+| 5  | How to finish Project 3 on time  | distributed systems  | 10    | 40    |
+| 6  | Why theory classes are so hard   | undergraduate school | 7     | 20    |
+| 7  | Spring in the Pioneer Valley     | undergraduate school | 12    | 35    |
+
+New endpoints:
+
+| Service  | Request                | What it does                                                        |
+|----------|------------------------|---------------------------------------------------------------------|
+| frontend | `POST /invalidate/:id` | Removes the book from the cache. Replies `{ removed: true/false }`  |
+| frontend | `GET /cache`           | Shows what is in the cache and the number of hits and misses         |
+| catalog  | `PUT /update/:id`      | Same as Lab 1. On catalog-2 it is forwarded to catalog-1             |
+| catalog  | `PUT /sync/:id`        | Internal: catalog-1 sends the updated book, catalog-2 saves it       |
+| order    | `POST /sync`           | Internal: one order replica sends a new order to the other           |
+
+Environment variables:
+
+| Variable                         | Used by  | Example                                        |
+|----------------------------------|----------|------------------------------------------------|
+| `CATALOG_URLS`                   | frontend | `http://catalog1:4000,http://catalog2:4000`    |
+| `ORDER_URLS`                     | frontend | `http://order1:3000,http://order2:3000`        |
+| `CACHE_ENABLED`, `CACHE_SIZE`    | frontend | `true`, `10`                                   |
+| `FRONTEND_URL`                   | catalog  | `http://frontend:5000`                         |
+| `PRIMARY_URL`, `PEER_URL`, `DATA_FILE` | catalog | `http://catalog1:4000`, `http://catalog2:4000`, `catalog1.json` |
+| `CATALOG_URL`, `PEER_URL`, `DATA_FILE`, `REPLICA_ID` | order | `http://catalog1:4000`, `http://order2:3000`, `orders1.json`, `1` |
 
 ## How to run
 
