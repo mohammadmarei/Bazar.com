@@ -3,6 +3,7 @@
 
 const express = require('express');
 const axios = require('axios');
+const Cache = require('./cache');
 
 const app = express();
 app.use(express.json());
@@ -11,31 +12,53 @@ const PORT = 5000;
 const CATALOG_URL = process.env.CATALOG_URL || 'http://localhost:4000';
 const ORDER_URL = process.env.ORDER_URL || 'http://localhost:3000';
 
-// search(topic) -> catalog
+// the cache is on unless CACHE_ENABLED=false (we turn it off for the measurements)
+const CACHE_ENABLED = process.env.CACHE_ENABLED != 'false';
+const cache = new Cache(Number(process.env.CACHE_SIZE) || 10);
+
+// look for the reply in the cache first, returns undefined on a miss
+function fromCache(key) {
+    if (!CACHE_ENABLED) return undefined;
+    const value = cache.get(key);
+    console.log((value === undefined ? 'cache miss: ' : 'cache hit: ') + key);
+    return value;
+}
+
+// search(topic) -> cache or catalog
 app.get('/search/:topic', async (req, res) => {
     console.log('search request: ' + req.params.topic);
+    const key = 'search:' + req.params.topic.toLowerCase();
+    const saved = fromCache(key);
+    if (saved !== undefined) return res.json(saved);
+
     try {
         const response = await axios.get(CATALOG_URL + '/search/' + encodeURIComponent(req.params.topic));
         console.log('found ' + response.data.length + ' books');
+        if (CACHE_ENABLED) cache.put(key, response.data);
         res.json(response.data);
     } catch (err) {
         sendError(res, err);
     }
 });
 
-// info(item_number) -> catalog
+// info(item_number) -> cache or catalog
 app.get('/info/:id', async (req, res) => {
     console.log('info request: ' + req.params.id);
+    const key = 'info:' + req.params.id;
+    const saved = fromCache(key);
+    if (saved !== undefined) return res.json(saved);
+
     try {
         const response = await axios.get(CATALOG_URL + '/info/' + req.params.id);
         console.log(response.data);
+        if (CACHE_ENABLED) cache.put(key, response.data);
         res.json(response.data);
     } catch (err) {
         sendError(res, err);
     }
 });
 
-// purchase(item_number) -> order
+// purchase(item_number) -> order, never from the cache
 app.post('/purchase/:id', async (req, res) => {
     console.log('purchase request: ' + req.params.id);
     try {
@@ -61,4 +84,5 @@ function sendError(res, err) {
 
 app.listen(PORT, () => {
     console.log('Frontend server is running on port ' + PORT);
+    console.log('  cache: ' + (CACHE_ENABLED ? 'on, size ' + cache.size : 'off'));
 });
