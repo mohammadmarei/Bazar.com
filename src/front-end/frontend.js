@@ -70,6 +70,19 @@ app.post('/purchase/:id', async (req, res) => {
     }
 });
 
+// the catalog calls this before it changes a book, so the next info gets the new value.
+// search only keeps id and title, and those never change, so we leave it in the cache
+app.post('/invalidate/:id', (req, res) => {
+    const removed = cache.remove('info:' + req.params.id);
+    console.log('invalidate book ' + req.params.id + (removed ? ': removed from the cache' : ': was not in the cache'));
+    res.json({ removed: removed });
+});
+
+// for testing: what is in the cache and how many hits and misses we had
+app.get('/cache', (req, res) => {
+    res.json({ enabled: CACHE_ENABLED, ...cache.stats() });
+});
+
 // if the other service sent back an error we send the same error to the client,
 // if it didn't answer at all then it's probably down
 function sendError(res, err) {
