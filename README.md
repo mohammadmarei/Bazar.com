@@ -86,14 +86,14 @@ Environment variables:
 | `ORDER_URLS`                     | frontend | `http://order1:3000,http://order2:3000`        |
 | `CACHE_ENABLED`, `CACHE_SIZE`    | frontend | `true`, `10`                                   |
 | `FRONTEND_URL`                   | catalog  | `http://frontend:5000`                         |
-| `PRIMARY_URL`, `PEER_URL`, `DATA_FILE` | catalog | `http://catalog1:4000`, `http://catalog2:4000`, `catalog1.json` |
-| `CATALOG_URL`, `PEER_URL`, `DATA_FILE`, `REPLICA_ID` | order | `http://catalog1:4000`, `http://order2:3000`, `orders1.json`, `1` |
+| `PRIMARY_URL`, `PEER_URL`, `DATA_FILE` | catalog | `http://catalog1:4000`, `http://catalog2:4000`, `data/catalog.json` |
+| `CATALOG_URL`, `PEER_URL`, `DATA_FILE`, `REPLICA_ID` | order | `http://catalog1:4000`, `http://order2:3000`, `data/orders.json`, `1` |
 
 ## How to run
 
 You need Docker Desktop and Node.js 18 or newer.
 
-1. Start the three services:
+1. Start the five containers (frontend, catalog1, catalog2, order1, order2):
    ```
    docker compose up --build
    ```
@@ -110,12 +110,30 @@ You need Docker Desktop and Node.js 18 or newer.
    one after the other.
 3. Stop the services with Ctrl+C or `docker compose down`.
 
-The stock and the orders are saved in `src/catalog/catalog.json` and `src/order/orders.json`,
-so they stay after a restart. To go back to the original data, run
-`git restore src/catalog/catalog.json src/order/orders.json` while the services are stopped.
+The client only needs the frontend on port 5000, and `update` talks to catalog1 on port 4000.
+The other replicas are also published on the host for testing:
 
-If port 3000, 4000 or 5000 is already used on your machine, change the first number of that
-port in `docker-compose.yml` (for example `"3001:3000"`).
+| Container | Host port | Data on the host            |
+|-----------|-----------|-----------------------------|
+| frontend  | 5000      | -                           |
+| catalog1  | 4000      | `data/catalog1/catalog.json` |
+| catalog2  | 4001      | `data/catalog2/catalog.json` |
+| order1    | 3001      | `data/order1/orders.json`   |
+| order2    | 3002      | `data/order2/orders.json`   |
+
+Each replica keeps its data in its own folder under `data/`, so the stock and the orders stay
+after a restart. The first time a catalog replica starts, it copies the books from
+`src/catalog/catalog.json`. To go back to the original data, run `docker compose down` and
+delete the `data` folder.
+
+To run without the cache (for the measurements), set `CACHE_ENABLED` before starting:
+```
+$env:CACHE_ENABLED="false"; docker compose up --build      # PowerShell
+CACHE_ENABLED=false docker compose up --build              # bash
+```
+
+If one of these ports is already used on your machine, change the first number of that port
+in `docker-compose.yml` (for example `"4005:4000"`).
 
 ## Documents
 
@@ -128,7 +146,7 @@ port in `docker-compose.yml` (for example `"3001:3000"`).
 
 ```
 client/client.js          command line client
-docker-compose.yml        runs the three containers
+docker-compose.yml        runs the five containers
 docs/                     design document and sample output
 src/catalog/              catalog service
 src/order/                order service
