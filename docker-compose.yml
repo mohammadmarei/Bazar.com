@@ -2,7 +2,9 @@
 #
 # catalog1 is the primary: every write goes to it, it removes the book from the frontend's
 # cache, writes its file and then sends the change to catalog2.
-# order1 and order2 send every new order to each other.
+# order1 and order2 send every new order to each other. Each one uses its own catalog first
+# and the other catalog only when its own one is down.
+# When catalog2 or an order replica starts, it takes what it missed from the other copy.
 #
 # every replica keeps its data in its own folder under ./data on the host, so the data stays
 # after the containers are removed. To start again with the original books, stop the
@@ -69,7 +71,7 @@ services:
     environment:
       - REPLICA_ID=1
       - DATA_FILE=data/orders.json
-      - CATALOG_URL=http://catalog1:4000
+      - CATALOG_URLS=http://catalog1:4000,http://catalog2:4000
       - PEER_URL=http://order2:3000
     volumes:
       - ./data/order1:/app/data
@@ -86,7 +88,7 @@ services:
     environment:
       - REPLICA_ID=2
       - DATA_FILE=data/orders.json
-      - CATALOG_URL=http://catalog2:4000
+      - CATALOG_URLS=http://catalog2:4000,http://catalog1:4000
       - PEER_URL=http://order1:3000
     volumes:
       - ./data/order2:/app/data
