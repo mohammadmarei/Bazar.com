@@ -10,7 +10,10 @@
 //   - an update (it makes the catalog send an invalidate to the frontend before writing)
 //   - the invalidate request itself
 //   - an info that hits the cache, and the first info after an invalidate (a miss)
+// then it sends the same reads from inside the frontend container ("inside docker"),
+// without the Windows -> Docker network, to see what the cache itself saves.
 // the summary is printed and saved to docs/performance.csv
+// (draw the plots after it with: node tests/plotPerformance.js)
 //
 // the purchases change the stock in ./data, delete that folder after the test
 // to start again with the original books
@@ -109,6 +112,56 @@ async function measurePurchases(mode) {
     return summary('purchase', mode, times);
 }
 
+// the same reads sent from inside the frontend container, so the time of the
+// Windows -> Docker network is not counted and we see what the cache itself saves
+// (this function runs inside the container, it's sent there as text)
+async function insideDocker(count, cacheOn) {
+    const F = 'http://localhost:5000';
+    const BOOKS = [1, 2, 3, 4, 5, 6, 7];
+    const TOPICS = ['distributed systems', 'undergraduate school'];
+    async function timed(url, options) {
+        const start = performance.now();
+        const res = await fetch(url, options);
+        await res.json();
+        return performance.now() - start;
+    }
+    const result = {};
+    for (let i = 0; i < 20; i++) await timed(F + '/info/1');
+    result.info = [];
+    for (let i = 0; i < count; i++) result.info.push(await timed(F + '/info/' + BOOKS[i % BOOKS.length]));
+    result.search = [];
+    for (let i = 0; i < count; i++) result.search.push(await timed(F + '/search/' + encodeURIComponent(TOPICS[i % 2])));
+    if (cacheOn) {
+        result.miss = [];
+        result.invalidate = [];
+        for (let i = 0; i < count; i++) {
+            await timed(F + '/invalidate/3', { method: 'POST' });
+            result.miss.push(await timed(F + '/info/3'));
+        }
+        for (let i = 0; i < count; i++) {
+            await timed(F + '/info/3');
+            result.invalidate.push(await timed(F + '/invalidate/3', { method: 'POST' }));
+        }
+    }
+    console.log(JSON.stringify(result));
+}
+
+function measureInside(mode) {
+    const cacheOn = mode == 'cache on';
+    const code = insideDocker.toString() + '\ninsideDocker(' + COUNT + ', ' + cacheOn + ');';
+    const out = execSync('docker exec -i frontend node -', { input: code }).toString();
+    const r = JSON.parse(out);
+    const rows = [
+        summary('info (inside docker)', mode, r.info),
+        summary('search (inside docker)', mode, r.search)
+    ];
+    if (cacheOn) {
+        rows.push(summary('info miss after invalidate (inside docker)', mode, r.miss));
+        rows.push(summary('invalidate request (inside docker)', mode, r.invalidate));
+    }
+    return rows;
+}
+
 // the cost of keeping the cache correct (only with the cache on)
 async function measureConsistency() {
     const results = [];
@@ -148,17 +201,19 @@ async function main() {
     await restartFrontend(false);
     rows.push(...await measureReads('cache off'));
     rows.push(await measurePurchases('cache off'));
+    rows.push(...measureInside('cache off'));
 
     await restartFrontend(true);
     rows.push(...await measureReads('cache on'));
     rows.push(await measurePurchases('cache on'));
     rows.push(...await measureConsistency());
+    rows.push(...measureInside('cache on'));
 
     console.log('');
     console.table(rows);
 
     // how much faster the reads are with the cache
-    for (const test of ['info', 'search']) {
+    for (const test of ['info', 'search', 'info (inside docker)', 'search (inside docker)']) {
         const off = rows.find(r => r.test == test && r.mode == 'cache off');
         const on = rows.find(r => r.test == test && r.mode == 'cache on');
         console.log(test + ': ' + off.avg + ' ms without cache, ' + on.avg + ' ms with cache, ' +
