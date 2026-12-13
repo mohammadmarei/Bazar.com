@@ -2,7 +2,7 @@
 
 Distributed and Operating Systems, Fall 2026
 
-Team: Ameen Salahat, Mohammed Marei
+Team: Ameen Salahaldeen, Mohammad Marei
 
 ## 1. Overview
 
@@ -36,8 +36,33 @@ client (host) ---> frontend :5000  (cache + round-robin)
 
 ## 2. The cache in the frontend
 
-_(Ameen: the LRU cache, what is cached, the cache size, `POST /invalidate/:id` and
-`GET /cache`.)_
+The cache lives in the memory of the frontend (`cache.js`). It saves the replies of `info`
+(key `info:<id>`) and `search` (key `search:<topic>`). Only successful replies are saved, and
+`purchase` never uses the cache.
+
+An `info` request works like this:
+
+1. The client sends `GET /info/2` to the frontend.
+2. If `info:2` is in the cache the frontend answers from memory (`cache hit` in the log), and
+   no other service is called.
+3. If not (`cache miss`), it asks one of the catalog replicas, saves the reply in the cache and
+   returns it to the client.
+
+**Size and LRU.** The cache holds up to `CACHE_SIZE` entries (10 by default). We keep them in a
+JavaScript `Map`, which remembers the order the keys were added. Every hit moves the entry to
+the end, so the first key is always the one that wasn't used for the longest time, and that
+one is removed when the cache is full. `CACHE_ENABLED=false` turns the cache off, which we use
+for the measurements.
+
+**Invalidation.** `POST /invalidate/:id` removes `info:<id>` and answers `{ removed: true }` or
+`{ removed: false }`. The `search` entries stay, because they only hold ids and titles, and an
+update only changes the price or the stock. There is one more case: an invalidate can arrive
+while the frontend is still waiting for the catalog, and the old reply would then be saved
+after the book had changed. To avoid this the cache counts the removals, and a reply is saved
+only if the count did not change while waiting for it.
+
+`GET /cache` shows the entries and the number of hits and misses. `tests/cacheTest.js` uses it
+to check that a purchase or an update removes the old value.
 
 ## 3. Load balancing
 
