@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="372" viewBox="0 0 760 372" role="img" aria-label="Cost of keeping the cache consistent (cache on, 200 requests each)">
+<rect width="760" height="372" fill="#ffffff"/>
+<text x="16" y="28" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#191919" font-weight="600">Cost of keeping the cache consistent (cache on, 200 requests each)</text>
+<text x="16" y="48" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#666666">A read served from the cache, the invalidate request, and the first read after an invalidate</text>
+<text x="16" y="80" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#191919" font-weight="600">From the host (Windows -> Docker)</text>
+<line x1="230" y1="88" x2="230" y2="194" stroke="#bdbdbd" stroke-width="1"/>
+<text x="230" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<line x1="295.7142857142857" y1="88" x2="295.7142857142857" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="295.7142857142857" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<line x1="361.42857142857144" y1="88" x2="361.42857142857144" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="361.42857142857144" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line x1="427.1428571428571" y1="88" x2="427.1428571428571" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="427.1428571428571" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">15</text>
+<line x1="492.85714285714283" y1="88" x2="492.85714285714283" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="492.85714285714283" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<line x1="558.5714285714286" y1="88" x2="558.5714285714286" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="558.5714285714286" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">25</text>
+<line x1="624.2857142857142" y1="88" x2="624.2857142857142" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="624.2857142857142" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<line x1="690" y1="88" x2="690" y2="194" stroke="#e6e6e6" stroke-width="1"/>
+<text x="690" y="208" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">35 ms</text>
+<text x="220" y="103" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">info hit</text>
+<g><title>info hit: 10.96 ms</title><path d="M230,92 H370.0457142857143 Q374.0457142857143,92 374.0457142857143,96 V102 Q374.0457142857143,106 370.0457142857143,106 H230 Z" fill="#6a4ce2"/></g>
+<text x="380.0457142857143" y="103" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">10.96</text>
+<text x="220" y="131" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">invalidate request</text>
+<g><title>invalidate request: 9.98 ms</title><path d="M230,120 H357.1657142857143 Q361.1657142857143,120 361.1657142857143,124 V130 Q361.1657142857143,134 357.1657142857143,134 H230 Z" fill="#6a4ce2"/></g>
+<text x="367.1657142857143" y="131" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">9.98</text>
+<text x="220" y="159" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">info miss after invalidate</text>
+<g><title>info miss after invalidate: 13.64 ms</title><path d="M230,148 H405.2685714285715 Q409.2685714285715,148 409.2685714285715,152 V158 Q409.2685714285715,162 405.2685714285715,162 H230 Z" fill="#6a4ce2"/></g>
+<text x="415.2685714285715" y="159" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">13.64</text>
+<text x="220" y="187" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">update (invalidate + write + sync)</text>
+<g><title>update (invalidate + write + sync): 31.61 ms</title><path d="M230,176 H641.4457142857143 Q645.4457142857143,176 645.4457142857143,180 V186 Q645.4457142857143,190 641.4457142857143,190 H230 Z" fill="#6a4ce2"/></g>
+<text x="651.4457142857143" y="187" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">31.61</text>
+<text x="16" y="244" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#191919" font-weight="600">Inside the Docker network</text>
+<line x1="230" y1="252" x2="230" y2="330" stroke="#bdbdbd" stroke-width="1"/>
+<text x="230" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<line x1="295.7142857142857" y1="252" x2="295.7142857142857" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="295.7142857142857" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">5</text>
+<line x1="361.42857142857144" y1="252" x2="361.42857142857144" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="361.42857142857144" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line x1="427.1428571428571" y1="252" x2="427.1428571428571" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="427.1428571428571" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">15</text>
+<line x1="492.85714285714283" y1="252" x2="492.85714285714283" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="492.85714285714283" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">20</text>
+<line x1="558.5714285714286" y1="252" x2="558.5714285714286" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="558.5714285714286" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">25</text>
+<line x1="624.2857142857142" y1="252" x2="624.2857142857142" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="624.2857142857142" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">30</text>
+<line x1="690" y1="252" x2="690" y2="330" stroke="#e6e6e6" stroke-width="1"/>
+<text x="690" y="344" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">35 ms</text>
+<text x="220" y="267" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">info hit</text>
+<g><title>info hit: 1.87 ms</title><path d="M230,256 H250.57714285714286 Q254.57714285714286,256 254.57714285714286,260 V266 Q254.57714285714286,270 250.57714285714286,270 H230 Z" fill="#6a4ce2"/></g>
+<text x="260.57714285714286" y="267" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">1.87</text>
+<text x="220" y="295" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">invalidate request</text>
+<g><title>invalidate request: 1.02 ms</title><path d="M230,284 H239.40571428571428 Q243.40571428571428,284 243.40571428571428,288 V294 Q243.40571428571428,298 239.40571428571428,298 H230 Z" fill="#6a4ce2"/></g>
+<text x="249.40571428571428" y="295" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">1.02</text>
+<text x="220" y="323" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">info miss after invalidate</text>
+<g><title>info miss after invalidate: 3.07 ms</title><path d="M230,312 H266.3485714285714 Q270.3485714285714,312 270.3485714285714,316 V322 Q270.3485714285714,326 266.3485714285714,326 H230 Z" fill="#6a4ce2"/></g>
+<text x="276.3485714285714" y="323" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">3.07</text>
+</svg>

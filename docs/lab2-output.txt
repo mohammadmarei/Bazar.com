@@ -1,0 +1,616 @@
+Bazar.com - Lab 2 output
+five containers started with: docker compose up -d --build   (data/ deleted first)
+
+catalog1  Up 6 seconds  0.0.0.0:4000->4000/tcp
+catalog2  Up 5 seconds  0.0.0.0:4001->4000/tcp
+frontend  Up 5 seconds  0.0.0.0:5000->5000/tcp
+order1  Up 6 seconds  0.0.0.0:3001->3000/tcp
+order2  Up 5 seconds  0.0.0.0:3002->3000/tcp
+
+================================================================
+PART 1 - cache: the first info is a miss, the second one is a hit
+================================================================
+
+Book #1:
+  title:    How to get a good grade in DOS in 40 minutes a day
+  in stock: 10
+  price:    $30
+
+Book #1:
+  title:    How to get a good grade in DOS in 40 minutes a day
+  in stock: 10
+  price:    $30
+
+Books about "distributed systems":
+  1. How to get a good grade in DOS in 40 minutes a day
+  2. RPCs for Noobs
+  5. How to finish Project 3 on time
+
+Books about "distributed systems":
+  1. How to get a good grade in DOS in 40 minutes a day
+  2. RPCs for Noobs
+  5. How to finish Project 3 on time
+GET /cache -> enabled: true, size: 10, count: 2, hits: 2, misses: 2, keys: info:1 search:distributed systems
+--- frontend log
+  info request: 1
+  cache miss: info:1
+  catalog request /info/1 -> http://catalog1:4000
+  {
+    title: 'How to get a good grade in DOS in 40 minutes a day',
+    quantity: 10,
+    price: 30
+  }
+  info request: 1
+  cache hit: info:1
+  search request: distributed systems
+  cache miss: search:distributed systems
+  catalog request /search/distributed%20systems -> http://catalog2:4000
+  found 3 books
+  search request: distributed systems
+  cache hit: search:distributed systems
+
+================================================================
+PART 2 - round-robin: cache misses go to catalog1 and catalog2 in turn
+================================================================
+
+Book #2:
+  title:    RPCs for Noobs
+  in stock: 5
+  price:    $50
+
+Book #3:
+  title:    Xen and the Art of Surviving Undergraduate School
+  in stock: 8
+  price:    $25
+
+Book #4:
+  title:    Cooking for the Impatient Undergrad
+  in stock: 3
+  price:    $15
+
+Book #5:
+  title:    How to finish Project 3 on time
+  in stock: 10
+  price:    $40
+--- frontend log
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog1:4000
+  { title: 'RPCs for Noobs', quantity: 5, price: 50 }
+  info request: 3
+  cache miss: info:3
+  catalog request /info/3 -> http://catalog2:4000
+  {
+    title: 'Xen and the Art of Surviving Undergraduate School',
+    quantity: 8,
+    price: 25
+  }
+  info request: 4
+  cache miss: info:4
+  catalog request /info/4 -> http://catalog1:4000
+  {
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 3,
+    price: 15
+  }
+  info request: 5
+  cache miss: info:5
+  catalog request /info/5 -> http://catalog2:4000
+  { title: 'How to finish Project 3 on time', quantity: 10, price: 40 }
+--- catalog1 log
+  info: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 5,
+    price: 50,
+    topic: 'distributed systems'
+  }
+  info: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 3,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+--- catalog2 log
+  info: {
+    id: 3,
+    title: 'Xen and the Art of Surviving Undergraduate School',
+    quantity: 8,
+    price: 25,
+    topic: 'undergraduate school'
+  }
+  info: {
+    id: 5,
+    title: 'How to finish Project 3 on time',
+    quantity: 10,
+    price: 40,
+    topic: 'distributed systems'
+  }
+
+================================================================
+PART 3 - purchase: invalidate, update on the primary, sync to the backup, order replication
+================================================================
+(two purchases of book 2, the round-robin sends the first to order1 and the second to order2)
+GET /cache -> enabled: true, size: 10, count: 6, hits: 2, misses: 6, keys: info:1 search:distributed systems info:2 info:3 info:4 info:5
+bought book RPCs for Noobs (4 left)
+bought book RPCs for Noobs (3 left)
+GET /cache -> enabled: true, size: 10, count: 5, hits: 2, misses: 6, keys: info:1 search:distributed systems info:3 info:4 info:5
+--- frontend log
+  purchase request: 2
+  order request /purchase/2 -> http://order1:3000
+  invalidate book 2: removed from the cache
+  invalidate book 2: was not in the cache
+  bought book RPCs for Noobs
+  purchase request: 2
+  order request /purchase/2 -> http://order2:3000
+  invalidate book 2: was not in the cache
+  invalidate book 2: was not in the cache
+  bought book RPCs for Noobs
+--- order1 log
+  bought book RPCs for Noobs
+    order 1-1 synced to http://order2:3000
+  sync order 2-1 (success: RPCs for Noobs) saved
+--- order2 log
+  sync order 1-1 (success: RPCs for Noobs) saved
+  bought book RPCs for Noobs
+    order 2-1 synced to http://order1:3000
+--- catalog1 log
+  info: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 5,
+    price: 50,
+    topic: 'distributed systems'
+  }
+  update book 2 (write 1797182782427)
+    invalidate book 2 sent to the frontend (200)
+    updated: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 4,
+    price: 50,
+    topic: 'distributed systems'
+  }
+    synced book 2 to http://catalog2:4000 (200)
+  update book 2 (write 1797182782428)
+    invalidate book 2 sent to the frontend (200)
+    updated: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 3,
+    price: 50,
+    topic: 'distributed systems'
+  }
+    synced book 2 to http://catalog2:4000 (200)
+--- catalog2 log
+  sync book 2 from the primary (write 1797182782427)
+    invalidate book 2 sent to the frontend (200)
+    saved: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 4,
+    price: 50,
+    topic: 'distributed systems'
+  }
+  info: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 4,
+    price: 50,
+    topic: 'distributed systems'
+  }
+  update book 2: forwarded to the primary http://catalog1:4000
+  sync book 2 from the primary (write 1797182782428)
+    invalidate book 2 sent to the frontend (200)
+    saved: {
+    id: 2,
+    title: 'RPCs for Noobs',
+    quantity: 3,
+    price: 50,
+    topic: 'distributed systems'
+  }
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:3/$15  5:10/$40  6:7/$20  7:12/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:3/$15  5:10/$40  6:7/$20  7:12/$35
+data/order1/orders.json    -> 2 orders: 1-1 2-1
+data/order2/orders.json    -> 2 orders: 1-1 2-1
+
+================================================================
+PART 4 - the next info of book 2 is a miss and returns the new stock
+================================================================
+
+Book #2:
+  title:    RPCs for Noobs
+  in stock: 3
+  price:    $50
+
+Book #2:
+  title:    RPCs for Noobs
+  in stock: 3
+  price:    $50
+--- frontend log
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog1:4000
+  { title: 'RPCs for Noobs', quantity: 3, price: 50 }
+  info request: 2
+  cache hit: info:2
+
+================================================================
+PART 5 - an update sent to the backup (catalog2, port 4001) is forwarded to the primary
+================================================================
+
+Update book #6 (price 25):
+  Why theory classes are so hard -> quantity: 7, price: $25
+--- catalog2 log
+  update book 6: forwarded to the primary http://catalog1:4000
+  sync book 6 from the primary (write 1797182782429)
+    invalidate book 6 sent to the frontend (200)
+    saved: {
+    id: 6,
+    title: 'Why theory classes are so hard',
+    quantity: 7,
+    price: 25,
+    topic: 'undergraduate school'
+  }
+--- catalog1 log
+  update book 6 (write 1797182782429)
+    invalidate book 6 sent to the frontend (200)
+    updated: {
+    id: 6,
+    title: 'Why theory classes are so hard',
+    quantity: 7,
+    price: 25,
+    topic: 'undergraduate school'
+  }
+    synced book 6 to http://catalog2:4000 (200)
+--- frontend log
+  invalidate book 6: removed from the cache
+  invalidate book 6: was not in the cache
+
+Book #6:
+  title:    Why theory classes are so hard
+  in stock: 7
+  price:    $25
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:3/$15  5:10/$40  6:7/$25  7:12/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:3/$15  5:10/$40  6:7/$25  7:12/$35
+data/order1/orders.json    -> 2 orders: 1-1 2-1
+data/order2/orders.json    -> 2 orders: 1-1 2-1
+
+================================================================
+PART 6 - 5 purchases of book 4 (stock 3) at the same time, split over both order replicas
+================================================================
+
+Sending 5 purchases for book #4 at the same time...
+purchase failed: Cooking for the Impatient Undergrad is out of stock
+purchase failed: Cooking for the Impatient Undergrad is out of stock
+bought book Cooking for the Impatient Undergrad (2 left)
+bought book Cooking for the Impatient Undergrad (1 left)
+bought book Cooking for the Impatient Undergrad (0 left)
+done: 3 bought, 2 failed
+--- order1 log
+  out of stock: Cooking for the Impatient Undergrad
+    order 1-2 synced to http://order2:3000
+  sync order 2-2 (failed: Cooking for the Impatient Undergrad) saved
+  bought book Cooking for the Impatient Undergrad
+  bought book Cooking for the Impatient Undergrad
+    order 1-3 synced to http://order2:3000
+    order 1-4 synced to http://order2:3000
+  sync order 2-3 (success: Cooking for the Impatient Undergrad) saved
+--- order2 log
+  out of stock: Cooking for the Impatient Undergrad
+  sync order 1-2 (failed: Cooking for the Impatient Undergrad) saved
+    order 2-2 synced to http://order1:3000
+  sync order 1-3 (success: Cooking for the Impatient Undergrad) saved
+  sync order 1-4 (success: Cooking for the Impatient Undergrad) saved
+  bought book Cooking for the Impatient Undergrad
+    order 2-3 synced to http://order1:3000
+--- catalog1 log
+  info: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 3,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+  update book 4 (write 1797182782430)
+  info: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 2,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+  info: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 2,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+  update book 4 (write 1797182782431)
+  update book 4 (write 1797182782432)
+    invalidate book 4 sent to the frontend (200)
+    updated: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 2,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+  update: not enough stock for Cooking for the Impatient Undergrad
+  update: not enough stock for Cooking for the Impatient Undergrad
+    invalidate book 4 sent to the frontend (200)
+    updated: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 1,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+    invalidate book 4 sent to the frontend (200)
+    updated: {
+    id: 4,
+    title: 'Cooking for the Impatient Undergrad',
+    quantity: 0,
+    price: 15,
+    topic: 'undergraduate school'
+  }
+    synced book 4 to http://catalog2:4000 (200)
+    synced book 4 to http://catalog2:4000 (200)
+    synced book 4 to http://catalog2:4000 (200)
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:0/$15  5:10/$40  6:7/$25  7:12/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:0/$15  5:10/$40  6:7/$25  7:12/$35
+data/order1/orders.json    -> 7 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4 2-3
+data/order2/orders.json    -> 7 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3
+
+================================================================
+PART 7 - catalog2 is down: reads go to catalog1, order2 uses catalog1, and catalog2 recovers when it starts
+================================================================
+   Container catalog2 Stopping 
+   Container catalog2 Stopped 
+
+Book #7:
+  title:    Spring in the Pioneer Valley
+  in stock: 12
+  price:    $35
+bought book Spring in the Pioneer Valley (11 left)
+bought book Spring in the Pioneer Valley (10 left)
+--- frontend log
+  info request: 7
+  cache miss: info:7
+  catalog request /info/7 -> http://catalog2:4000
+  http://catalog2:4000 is not responding: getaddrinfo ENOTFOUND catalog2
+  catalog request /info/7 -> http://catalog1:4000
+  { title: 'Spring in the Pioneer Valley', quantity: 12, price: 35 }
+  purchase request: 7
+  order request /purchase/7 -> http://order2:3000
+  invalidate book 7: removed from the cache
+  bought book Spring in the Pioneer Valley
+  purchase request: 7
+  order request /purchase/7 -> http://order1:3000
+  invalidate book 7: was not in the cache
+  bought book Spring in the Pioneer Valley
+--- order2 log
+    catalog http://catalog2:4000 is not responding: getaddrinfo ENOTFOUND catalog2
+    catalog http://catalog2:4000 is not responding: getaddrinfo ENOTFOUND catalog2
+  bought book Spring in the Pioneer Valley
+    order 2-4 synced to http://order1:3000
+  sync order 1-5 (success: Spring in the Pioneer Valley) saved
+--- catalog1 log
+  info: {
+    id: 7,
+    title: 'Spring in the Pioneer Valley',
+    quantity: 12,
+    price: 35,
+    topic: 'undergraduate school'
+  }
+  info: {
+    id: 7,
+    title: 'Spring in the Pioneer Valley',
+    quantity: 12,
+    price: 35,
+    topic: 'undergraduate school'
+  }
+  update book 7 (write 1797182782433)
+    invalidate book 7 sent to the frontend (200)
+    updated: {
+    id: 7,
+    title: 'Spring in the Pioneer Valley',
+    quantity: 11,
+    price: 35,
+    topic: 'undergraduate school'
+  }
+    sync of book 7 to http://catalog2:4000 failed: The operation was aborted due to timeout
+  info: {
+    id: 7,
+    title: 'Spring in the Pioneer Valley',
+    quantity: 11,
+    price: 35,
+    topic: 'undergraduate school'
+  }
+  update book 7 (write 1797182782434)
+    invalidate book 7 sent to the frontend (200)
+    updated: {
+    id: 7,
+    title: 'Spring in the Pioneer Valley',
+    quantity: 10,
+    price: 35,
+    topic: 'undergraduate school'
+  }
+    sync of book 7 to http://catalog2:4000 failed: The operation was aborted due to timeout
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:0/$15  5:10/$40  6:7/$25  7:12/$35
+data/order1/orders.json    -> 9 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4 2-3 2-4 1-5
+data/order2/orders.json    -> 9 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3 2-4 1-5
+
+starting catalog2 again, it takes the books it missed from catalog1:
+   Container catalog2 Starting 
+   Container catalog2 Started 
+--- catalog2 log
+  Catalog server is running on port 4000
+    role:     backup of http://catalog1:4000
+    data:     /app/data/catalog.json (7 books)
+    peer:     http://catalog1:4000
+    frontend: http://frontend:5000
+    recovered book 7: {
+    id: 7,
+    title: 'Spring in the Pioneer Valley',
+    quantity: 10,
+    price: 35,
+    topic: 'undergraduate school'
+  }
+    invalidate book 7 sent to the frontend (200)
+  recovery from the primary done, 1 books were different
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:8/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/order1/orders.json    -> 9 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4 2-3 2-4 1-5
+data/order2/orders.json    -> 9 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3 2-4 1-5
+
+================================================================
+PART 8 - order2 is down: purchases go to order1, nothing is counted twice, order2 recovers when it starts
+================================================================
+   Container order2 Stopping 
+   Container order2 Stopped 
+bought book Xen and the Art of Surviving Undergraduate School (7 left)
+bought book Xen and the Art of Surviving Undergraduate School (6 left)
+--- frontend log
+  purchase request: 3
+  order request /purchase/3 -> http://order2:3000
+  http://order2:3000 is not responding: getaddrinfo ENOTFOUND order2
+  order request /purchase/3 -> http://order1:3000
+  invalidate book 3: removed from the cache
+  invalidate book 3: was not in the cache
+  bought book Xen and the Art of Surviving Undergraduate School
+  purchase request: 3
+  order request /purchase/3 -> http://order1:3000
+  invalidate book 3: was not in the cache
+  invalidate book 3: was not in the cache
+  bought book Xen and the Art of Surviving Undergraduate School
+--- order1 log
+  bought book Xen and the Art of Surviving Undergraduate School
+    sync of order 1-6 to http://order2:3000 failed: timeout of 2000ms exceeded
+  bought book Xen and the Art of Surviving Undergraduate School
+    sync of order 1-7 to http://order2:3000 failed: timeout of 2000ms exceeded
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:6/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:6/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/order1/orders.json    -> 11 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4 2-3 2-4 1-5 1-6 1-7
+data/order2/orders.json    -> 9 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3 2-4 1-5
+
+starting order2 again, it takes the orders it missed from order1:
+   Container order2 Starting 
+   Container order2 Started 
+--- order2 log
+  Order server is running on port 3000
+    replica: 2
+    data:    /app/data/orders.json (9 orders)
+    catalog: http://catalog2:4000, http://catalog1:4000
+    peer:    http://order1:3000
+    recovered order 1-6 (success: Xen and the Art of Surviving Undergraduate School)
+    recovered order 1-7 (success: Xen and the Art of Surviving Undergraduate School)
+  recovery from http://order1:3000 done, 2 orders were missing
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:6/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:6/$25  4:0/$15  5:10/$40  6:7/$25  7:10/$35
+data/order1/orders.json    -> 11 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4 2-3 2-4 1-5 1-6 1-7
+data/order2/orders.json    -> 11 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3 2-4 1-5 1-6 1-7
+
+================================================================
+PART 9 - catalog2 starts while catalog1 is down: it tries again every 5 seconds until catalog1 is back
+================================================================
+  docker stop catalog2
+bought book How to finish Project 3 on time (9 left)
+  docker stop catalog1
+  docker start catalog2
+while catalog1 is down, reads still work and a purchase fails (no writes without the primary):
+
+Book #6:
+  title:    Why theory classes are so hard
+  in stock: 7
+  price:    $25
+purchase failed: Service not available
+purchase failed: Could not reach the catalog service
+  docker start catalog1
+--- catalog2 log
+  Catalog server is running on port 4000
+    role:     backup of http://catalog1:4000
+    data:     /app/data/catalog.json (7 books)
+    peer:     http://catalog1:4000
+    frontend: http://frontend:5000
+  recovery: primary not responding (The operation was aborted due to timeout), trying again in 5 seconds
+  recovery: primary not responding (The operation was aborted due to timeout), trying again in 5 seconds
+  info: {
+    id: 6,
+    title: 'Why theory classes are so hard',
+    quantity: 7,
+    price: 25,
+    topic: 'undergraduate school'
+  }
+  update book 6: forwarded to the primary http://catalog1:4000
+  info: {
+    id: 6,
+    title: 'Why theory classes are so hard',
+    quantity: 7,
+    price: 25,
+    topic: 'undergraduate school'
+  }
+  update book 6: forwarded to the primary http://catalog1:4000
+  recovery: primary not responding (The operation was aborted due to timeout), trying again in 5 seconds
+    primary not responding: fetch failed
+    primary not responding: The operation was aborted due to timeout
+    recovered book 5: {
+    id: 5,
+    title: 'How to finish Project 3 on time',
+    quantity: 9,
+    price: 40,
+    topic: 'distributed systems'
+  }
+    invalidate book 5 sent to the frontend (200)
+  recovery from the primary done, 1 books were different
+
+data/catalog1/catalog.json  -> 1:10/$30  2:3/$50  3:6/$25  4:0/$15  5:9/$40  6:7/$25  7:10/$35
+data/catalog2/catalog.json  -> 1:10/$30  2:3/$50  3:6/$25  4:0/$15  5:9/$40  6:7/$25  7:10/$35
+data/order1/orders.json    -> 12 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4 2-3 2-4 1-5 1-6 1-7 2-5
+data/order2/orders.json    -> 12 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3 2-4 1-5 1-6 1-7 2-5
+
+================================================================
+PART 10 - performance: node tests/testPerformance.js (fresh data/, 200 requests for each test)
+================================================================
+Bazar.com performance test, 200 requests for each test
+
+starting the frontend with the cache off...
+
+starting the frontend with the cache on...
+reads after an update that returned the old price: 0 of 200
+
+┌─────────┬──────────────────────────────────────────────┬─────────────┬───────┬─────────┬─────────┬─────────┬──────────┐
+│ (index) │ test                                         │ mode        │ count │ avg     │ median  │ min     │ max      │
+├─────────┼──────────────────────────────────────────────┼─────────────┼───────┼─────────┼─────────┼─────────┼──────────┤
+│ 0       │ 'info'                                       │ 'cache off' │ 200   │ '14.37' │ '13.98' │ '10.04' │ '32.17'  │
+│ 1       │ 'search'                                     │ 'cache off' │ 200   │ '14.24' │ '13.95' │ '10.25' │ '30.90'  │
+│ 2       │ 'purchase'                                   │ 'cache off' │ 200   │ '56.13' │ '54.92' │ '39.40' │ '122.75' │
+│ 3       │ 'info (inside docker)'                       │ 'cache off' │ 200   │ '4.56'  │ '4.61'  │ '3.15'  │ '7.63'   │
+│ 4       │ 'search (inside docker)'                     │ 'cache off' │ 200   │ '4.14'  │ '4.09'  │ '2.74'  │ '9.14'   │
+│ 5       │ 'info'                                       │ 'cache on'  │ 200   │ '12.10' │ '11.60' │ '9.29'  │ '33.64'  │
+│ 6       │ 'search'                                     │ 'cache on'  │ 200   │ '10.96' │ '10.91' │ '8.67'  │ '14.43'  │
+│ 7       │ 'purchase'                                   │ 'cache on'  │ 200   │ '56.18' │ '55.12' │ '34.94' │ '102.63' │
+│ 8       │ 'info hit'                                   │ 'cache on'  │ 200   │ '10.96' │ '10.42' │ '6.91'  │ '36.96'  │
+│ 9       │ 'info miss after invalidate'                 │ 'cache on'  │ 200   │ '13.64' │ '13.20' │ '9.14'  │ '27.59'  │
+│ 10      │ 'update (with invalidate and sync)'          │ 'cache on'  │ 200   │ '31.61' │ '28.34' │ '20.83' │ '81.02'  │
+│ 11      │ 'invalidate request'                         │ 'cache on'  │ 200   │ '9.98'  │ '9.74'  │ '6.04'  │ '19.89'  │
+│ 12      │ 'info (inside docker)'                       │ 'cache on'  │ 200   │ '1.87'  │ '1.72'  │ '0.94'  │ '6.13'   │
+│ 13      │ 'search (inside docker)'                     │ 'cache on'  │ 200   │ '2.06'  │ '1.78'  │ '0.74'  │ '9.49'   │
+│ 14      │ 'info miss after invalidate (inside docker)' │ 'cache on'  │ 200   │ '3.07'  │ '2.95'  │ '2.01'  │ '5.97'   │
+│ 15      │ 'invalidate request (inside docker)'         │ 'cache on'  │ 200   │ '1.02'  │ '0.97'  │ '0.57'  │ '3.52'   │
+└─────────┴──────────────────────────────────────────────┴─────────────┴───────┴─────────┴─────────┴─────────┴──────────┘
+info: 14.37 ms without cache, 12.10 ms with cache, 1.2x faster
+search: 14.24 ms without cache, 10.96 ms with cache, 1.3x faster
+info (inside docker): 4.56 ms without cache, 1.87 ms with cache, 2.4x faster
+search (inside docker): 4.14 ms without cache, 2.06 ms with cache, 2.0x faster
+
+saved to C:\Users\hamod\Desktop\5th year\DOS\Bazar.com\docs\performance.csv

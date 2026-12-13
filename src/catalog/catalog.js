@@ -8,6 +8,9 @@
 //   PRIMARY_URL   address of the primary copy, empty on the primary itself
 //   PEER_URL      address of the other copy
 //   FRONTEND_URL  address of the frontend, to remove changed books from its cache
+//
+// when the backup starts it takes all the books from the primary (GET /books),
+// so it gets the changes it missed while it was down
 
 const express = require('express');
 const fs = require('fs');
@@ -189,10 +192,48 @@ app.put('/sync/:id', async (req, res) => {
     res.json({ saved: true });
 });
 
+// all the books and the number of the last write,
+// a backup asks the primary for this when it starts
+app.get('/books', (req, res) => {
+    res.json({ number: writeNumber, books: books });
+});
+
+// a backup that was down missed the syncs sent in that time, so when it starts it takes
+// all the books from the primary. it runs after listen, so a sync that comes in the
+// middle is not lost: a book is only replaced if no newer sync was saved for it already.
+// if the primary doesn't answer, it tries again every 5 seconds
+async function recoverFromPrimary() {
+    try {
+        const res = await fetch(PRIMARY_URL + '/books', { signal: AbortSignal.timeout(3000) });
+        const data = await res.json();
+        let changed = 0;
+
+        for (const book of data.books) {
+            if (lastSync[book.id] != undefined && lastSync[book.id] >= data.number) continue;
+            lastSync[book.id] = data.number;
+
+            const i = books.findIndex(b => b.id == book.id);
+            if (i != -1 && JSON.stringify(books[i]) == JSON.stringify(book)) continue;
+            if (i == -1) books.push(book);
+            else books[i] = book;
+            changed++;
+            console.log('  recovered book ' + book.id + ':', book);
+            await invalidate(book.id);
+        }
+
+        if (changed > 0) saveBooks();
+        console.log('recovery from the primary done, ' + changed + ' books were different');
+    } catch (err) {
+        console.log('recovery: primary not responding (' + err.message + '), trying again in 5 seconds');
+        setTimeout(recoverFromPrimary, 5000);
+    }
+}
+
 app.listen(PORT, () => {
     console.log('Catalog server is running on port ' + PORT);
     console.log('  role:     ' + (IS_PRIMARY ? 'primary' : 'backup of ' + PRIMARY_URL));
     console.log('  data:     ' + FILE + ' (' + books.length + ' books)');
     console.log('  peer:     ' + (PEER_URL || 'none'));
     console.log('  frontend: ' + (FRONTEND_URL || 'none'));
+    if (!IS_PRIMARY) recoverFromPrimary();
 });

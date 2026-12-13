@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="378" viewBox="0 0 760 378" role="img" aria-label="Average response time with and without the cache (200 requests each)">
+<rect width="760" height="378" fill="#ffffff"/>
+<text x="16" y="28" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#191919" font-weight="600">Average response time with and without the cache (200 requests each)</text>
+<text x="16" y="48" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#666666">The same requests measured twice: from Windows into Docker, and from inside the Docker network</text>
+<rect x="16" y="63" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="34" y="73" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919">cache off</text>
+<rect x="121" y="63" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="139" y="73" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919">cache on</text>
+<text x="16" y="106" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#191919" font-weight="600">From the host (Windows -> Docker)</text>
+<line x1="230" y1="114" x2="230" y2="196" stroke="#bdbdbd" stroke-width="1"/>
+<text x="230" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<line x1="287.5" y1="114" x2="287.5" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="287.5" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<line x1="345" y1="114" x2="345" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="345" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<line x1="402.5" y1="114" x2="402.5" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="402.5" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<line x1="460" y1="114" x2="460" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="460" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<line x1="517.5" y1="114" x2="517.5" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="517.5" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line x1="575" y1="114" x2="575" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="575" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">12</text>
+<line x1="632.5" y1="114" x2="632.5" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="632.5" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">14</text>
+<line x1="690" y1="114" x2="690" y2="196" stroke="#e6e6e6" stroke-width="1"/>
+<text x="690" y="210" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">16 ms</text>
+<text x="220" y="137" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">info</text>
+<g><title>info, cache off: 14.37 ms</title><path d="M230,118 H639.1375 Q643.1375,118 643.1375,122 V128 Q643.1375,132 639.1375,132 H230 Z" fill="#257de0"/></g>
+<text x="649.1375" y="129" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">14.37</text>
+<g><title>info, cache on: 12.10 ms</title><path d="M230,134 H573.875 Q577.875,134 577.875,138 V144 Q577.875,148 573.875,148 H230 Z" fill="#f47230"/></g>
+<text x="583.875" y="145" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">12.10</text>
+<text x="220" y="181" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">search</text>
+<g><title>search, cache off: 14.24 ms</title><path d="M230,162 H635.4000000000001 Q639.4000000000001,162 639.4000000000001,166 V172 Q639.4000000000001,176 635.4000000000001,176 H230 Z" fill="#257de0"/></g>
+<text x="645.4000000000001" y="173" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">14.24</text>
+<g><title>search, cache on: 10.96 ms</title><path d="M230,178 H541.1 Q545.1,178 545.1,182 V188 Q545.1,192 541.1,192 H230 Z" fill="#f47230"/></g>
+<text x="551.1" y="189" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">10.96</text>
+<text x="16" y="246" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#191919" font-weight="600">Inside the Docker network</text>
+<line x1="230" y1="254" x2="230" y2="336" stroke="#bdbdbd" stroke-width="1"/>
+<text x="230" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">0</text>
+<line x1="287.5" y1="254" x2="287.5" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="287.5" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">2</text>
+<line x1="345" y1="254" x2="345" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="345" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">4</text>
+<line x1="402.5" y1="254" x2="402.5" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="402.5" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">6</text>
+<line x1="460" y1="254" x2="460" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="460" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">8</text>
+<line x1="517.5" y1="254" x2="517.5" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="517.5" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">10</text>
+<line x1="575" y1="254" x2="575" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="575" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">12</text>
+<line x1="632.5" y1="254" x2="632.5" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="632.5" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">14</text>
+<line x1="690" y1="254" x2="690" y2="336" stroke="#e6e6e6" stroke-width="1"/>
+<text x="690" y="350" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#666666" text-anchor="middle">16 ms</text>
+<text x="220" y="277" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">info</text>
+<g><title>info, cache off: 4.56 ms</title><path d="M230,258 H357.1 Q361.1,258 361.1,262 V268 Q361.1,272 357.1,272 H230 Z" fill="#257de0"/></g>
+<text x="367.1" y="269" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">4.56</text>
+<g><title>info, cache on: 1.87 ms</title><path d="M230,274 H279.7625 Q283.7625,274 283.7625,278 V284 Q283.7625,288 279.7625,288 H230 Z" fill="#f47230"/></g>
+<text x="289.7625" y="285" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">1.87</text>
+<text x="220" y="321" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#191919" text-anchor="end">search</text>
+<g><title>search, cache off: 4.14 ms</title><path d="M230,302 H345.025 Q349.025,302 349.025,306 V312 Q349.025,316 345.025,316 H230 Z" fill="#257de0"/></g>
+<text x="355.025" y="313" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">4.14</text>
+<g><title>search, cache on: 2.06 ms</title><path d="M230,318 H285.225 Q289.225,318 289.225,322 V328 Q289.225,332 285.225,332 H230 Z" fill="#f47230"/></g>
+<text x="295.225" y="329" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#191919">2.06</text>
+</svg>

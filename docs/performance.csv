@@ -1,0 +1,17 @@
+test,mode,count,avg_ms,median_ms,min_ms,max_ms
+info,cache off,200,14.37,13.98,10.04,32.17
+search,cache off,200,14.24,13.95,10.25,30.90
+purchase,cache off,200,56.13,54.92,39.40,122.75
+info (inside docker),cache off,200,4.56,4.61,3.15,7.63
+search (inside docker),cache off,200,4.14,4.09,2.74,9.14
+info,cache on,200,12.10,11.60,9.29,33.64
+search,cache on,200,10.96,10.91,8.67,14.43
+purchase,cache on,200,56.18,55.12,34.94,102.63
+info hit,cache on,200,10.96,10.42,6.91,36.96
+info miss after invalidate,cache on,200,13.64,13.20,9.14,27.59
+update (with invalidate and sync),cache on,200,31.61,28.34,20.83,81.02
+invalidate request,cache on,200,9.98,9.74,6.04,19.89
+info (inside docker),cache on,200,1.87,1.72,0.94,6.13
+search (inside docker),cache on,200,2.06,1.78,0.74,9.49
+info miss after invalidate (inside docker),cache on,200,3.07,2.95,2.01,5.97
+invalidate request (inside docker),cache on,200,1.02,0.97,0.57,3.52

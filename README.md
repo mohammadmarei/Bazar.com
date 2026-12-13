@@ -59,6 +59,10 @@ client (host) ---> frontend :5000  (cache + round-robin)
   from the cache.
 - After writing, catalog-1 sends the new book to catalog-2. After saving an order, each order
   replica sends it to the other one.
+- Each order replica uses its own catalog first, and the other catalog if its own one is down.
+- When catalog-2 or an order replica starts, it takes what it missed while it was down from the
+  other copy (`GET /books` or `GET /orders`), and tries again every 5 seconds if that copy is
+  down too.
 
 The new books in Lab 2:
 
@@ -76,7 +80,9 @@ New endpoints:
 | frontend | `GET /cache`           | Shows what is in the cache and the number of hits and misses         |
 | catalog  | `PUT /update/:id`      | Same as Lab 1. On catalog-2 it is forwarded to catalog-1             |
 | catalog  | `PUT /sync/:id`        | Internal: catalog-1 sends the updated book, catalog-2 saves it       |
+| catalog  | `GET /books`           | Internal: all the books and the last write number, for recovery      |
 | order    | `POST /sync`           | Internal: one order replica sends a new order to the other           |
+| order    | `GET /orders`          | Internal: all the orders of this replica, for recovery               |
 
 Environment variables:
 
@@ -87,7 +93,7 @@ Environment variables:
 | `CACHE_ENABLED`, `CACHE_SIZE`    | frontend | `true`, `10`                                   |
 | `FRONTEND_URL`                   | catalog  | `http://frontend:5000`                         |
 | `PRIMARY_URL`, `PEER_URL`, `DATA_FILE` | catalog | `http://catalog1:4000`, `http://catalog2:4000`, `data/catalog.json` |
-| `CATALOG_URL`, `PEER_URL`, `DATA_FILE`, `REPLICA_ID` | order | `http://catalog1:4000`, `http://order2:3000`, `data/orders.json`, `1` |
+| `CATALOG_URLS`, `PEER_URL`, `DATA_FILE`, `REPLICA_ID` | order | `http://catalog1:4000,http://catalog2:4000`, `http://order2:3000`, `data/orders.json`, `1` |
 
 ## How to run
 
@@ -141,13 +147,26 @@ in `docker-compose.yml` (for example `"4005:4000"`).
   possible improvements
 - [docs/output.txt](docs/output.txt): output of `node client/client.js demo` and the logs
   of the three services
+- [docs/lab2-design.md](docs/lab2-design.md): Lab 2 design: the cache, load balancing,
+  replication, how to run, tradeoffs, known problems and possible improvements
+- [docs/lab2-output.txt](docs/lab2-output.txt): output of every part of Lab 2 (cache hit and
+  miss, round-robin, invalidate, sync, a replica going down) and of the performance test
+- [docs/performance.md](docs/performance.md): response times with and without the cache, the
+  cost of cache consistency, tables and plots
+
+To measure again (with the five containers running):
+```
+node tests/testPerformance.js      # 200 requests for each test, saves docs/performance.csv
+node tests/plotPerformance.js      # draws the plots in docs/ from the csv
+```
 
 ## Project structure
 
 ```
 client/client.js          command line client
 docker-compose.yml        runs the five containers
-docs/                     design document and sample output
+docs/                     design documents, sample output and performance results
+tests/                    performance test and plots
 src/catalog/              catalog service
 src/order/                order service
 src/front-end/            frontend service
