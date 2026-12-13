@@ -2,15 +2,16 @@
 // the client sends everything here and we pass it to the catalog or the order service
 
 const express = require('express');
-const axios = require('axios');
 const Cache = require('./cache');
+const LoadBalancer = require('./loadBalancer');
 
 const app = express();
 app.use(express.json());
 
 const PORT = 5000;
-const CATALOG_URL = process.env.CATALOG_URL || 'http://localhost:4000';
-const ORDER_URL = process.env.ORDER_URL || 'http://localhost:3000';
+// the replicas come from CATALOG_URLS and ORDER_URLS, CATALOG_URL and ORDER_URL still work for one copy
+const catalog = new LoadBalancer('catalog', process.env.CATALOG_URLS || process.env.CATALOG_URL || 'http://localhost:4000');
+const orders = new LoadBalancer('order', process.env.ORDER_URLS || process.env.ORDER_URL || 'http://localhost:3000');
 
 // the cache is on unless CACHE_ENABLED=false (we turn it off for the measurements)
 const CACHE_ENABLED = process.env.CACHE_ENABLED != 'false';
@@ -32,7 +33,7 @@ app.get('/search/:topic', async (req, res) => {
     if (saved !== undefined) return res.json(saved);
 
     try {
-        const response = await axios.get(CATALOG_URL + '/search/' + encodeURIComponent(req.params.topic));
+        const response = await catalog.send('get', '/search/' + encodeURIComponent(req.params.topic));
         console.log('found ' + response.data.length + ' books');
         if (CACHE_ENABLED) cache.put(key, response.data);
         res.json(response.data);
@@ -49,7 +50,7 @@ app.get('/info/:id', async (req, res) => {
     if (saved !== undefined) return res.json(saved);
 
     try {
-        const response = await axios.get(CATALOG_URL + '/info/' + req.params.id);
+        const response = await catalog.send('get', '/info/' + req.params.id);
         console.log(response.data);
         if (CACHE_ENABLED) cache.put(key, response.data);
         res.json(response.data);
@@ -62,7 +63,7 @@ app.get('/info/:id', async (req, res) => {
 app.post('/purchase/:id', async (req, res) => {
     console.log('purchase request: ' + req.params.id);
     try {
-        const response = await axios.post(ORDER_URL + '/purchase/' + req.params.id);
+        const response = await orders.send('post', '/purchase/' + req.params.id);
         console.log(response.data.message);
         res.json(response.data);
     } catch (err) {
@@ -98,4 +99,6 @@ function sendError(res, err) {
 app.listen(PORT, () => {
     console.log('Frontend server is running on port ' + PORT);
     console.log('  cache: ' + (CACHE_ENABLED ? 'on, size ' + cache.size : 'off'));
+    console.log('  catalog replicas: ' + catalog.urls.join(', '));
+    console.log('  order replicas: ' + orders.urls.join(', '));
 });
