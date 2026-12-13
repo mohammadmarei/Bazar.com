@@ -66,8 +66,26 @@ to check that a purchase or an update removes the old value.
 
 ## 3. Load balancing
 
-_(Ameen: round-robin over `CATALOG_URLS` and `ORDER_URLS`, what happens when a replica
-doesn't respond, why a purchase is only sent again if it never reached the replica.)_
+The frontend has a list of addresses for each service, `CATALOG_URLS` and `ORDER_URLS`, and
+each list has its own turn counter (`loadBalancer.js`). Requests go to the replicas one after
+the other: catalog1, catalog2, catalog1 and so on, and the same for the two order replicas.
+The log shows the replica every request was sent to. Cache hits don't count, because they
+never leave the frontend.
+
+**When a replica doesn't respond** the frontend sends the request to the next one in the list,
+so the client gets a normal answer. If no replica responds it returns 503. An error reply such
+as 404 or "out of stock" is a real answer, so it goes back to the client and nothing is sent
+again.
+
+**Purchases are more careful.** A read can be repeated with no harm, but a purchase sent twice
+could take two copies. So a purchase goes to the next replica only if it never reached the
+first one: the connection was refused, the host could not be reached or its name was not found
+(this is what a stopped container gives in Docker). If the request timed out, the first replica
+may have already done it, so the frontend returns 503 and does not send it again. Reads time
+out after 5 seconds and purchases after 10.
+
+We don't check the health of the replicas. A replica that is down is still tried when its turn
+comes, which costs one failed attempt, and it is used again as soon as it is back.
 
 ## 4. Replication of the catalog
 
