@@ -10,6 +10,8 @@ class Cache {
         this.items = new Map();
         this.hits = 0;
         this.misses = 0;
+        // how many times remove was called
+        this.removals = 0;
     }
 
     get(key) {
@@ -38,6 +40,7 @@ class Cache {
 
     // returns true if the key was in the cache
     remove(key) {
+        this.removals++;
         return this.items.delete(key);
     }
 
