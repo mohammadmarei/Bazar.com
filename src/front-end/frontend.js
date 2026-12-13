@@ -25,6 +25,12 @@ function fromCache(key) {
     return value;
 }
 
+// save a reply only if nothing was invalidated while we were waiting for it,
+// otherwise we could put the old value back in the cache
+function toCache(key, value, removalsBefore) {
+    if (CACHE_ENABLED && cache.removals == removalsBefore) cache.put(key, value);
+}
+
 // search(topic) -> cache or catalog
 app.get('/search/:topic', async (req, res) => {
     console.log('search request: ' + req.params.topic);
@@ -32,10 +38,11 @@ app.get('/search/:topic', async (req, res) => {
     const saved = fromCache(key);
     if (saved !== undefined) return res.json(saved);
 
+    const removals = cache.removals;
     try {
         const response = await catalog.send('get', '/search/' + encodeURIComponent(req.params.topic));
         console.log('found ' + response.data.length + ' books');
-        if (CACHE_ENABLED) cache.put(key, response.data);
+        toCache(key, response.data, removals);
         res.json(response.data);
     } catch (err) {
         sendError(res, err);
@@ -49,10 +56,11 @@ app.get('/info/:id', async (req, res) => {
     const saved = fromCache(key);
     if (saved !== undefined) return res.json(saved);
 
+    const removals = cache.removals;
     try {
         const response = await catalog.send('get', '/info/' + req.params.id);
         console.log(response.data);
-        if (CACHE_ENABLED) cache.put(key, response.data);
+        toCache(key, response.data, removals);
         res.json(response.data);
     } catch (err) {
         sendError(res, err);
