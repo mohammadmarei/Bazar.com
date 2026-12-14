@@ -579,7 +579,74 @@ data/order1/orders.json    -> 12 orders: 1-1 2-1 1-2(failed) 2-2(failed) 1-3 1-4
 data/order2/orders.json    -> 12 orders: 1-1 2-1 2-2(failed) 1-2(failed) 1-3 1-4 2-3 2-4 1-5 1-6 1-7 2-5
 
 ================================================================
-PART 10 - performance: node tests/testPerformance.js (fresh data/, 200 requests for each test)
+PART 10 - cache consistency test: node tests/cacheTest.js (fresh data/, book 2)
+================================================================
+cache consistency test on book 2: RPCs for Noobs
+
+PASS  first info is a miss  (stock 5)
+PASS  second info is a hit
+PASS  purchase worked  (bought book RPCs for Noobs)
+PASS  purchase removed the book from the cache
+PASS  info after the purchase is a miss
+PASS  it shows the new stock  (5 -> 4)
+PASS  update on the primary worked
+PASS  info after it is a miss
+PASS  it shows the new price  (price 51)
+PASS  update on the backup worked
+PASS  info after it is a miss
+PASS  it shows the new price  (price 52)
+PASS  both catalog replicas have the same data
+
+average of 20 rounds:
+  miss after invalidate: 10.85 ms
+  hit:                   8.20 ms
+
+all steps passed
+--- frontend log (the first timing round, the other 19 are the same)
+  invalidate book 2: was not in the cache
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog1:4000
+  { title: 'RPCs for Noobs', quantity: 5, price: 50 }
+  info request: 2
+  cache hit: info:2
+  purchase request: 2
+  order request /purchase/2 -> http://order1:3000
+  invalidate book 2: removed from the cache
+  invalidate book 2: was not in the cache
+  bought book RPCs for Noobs
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog2:4000
+  { title: 'RPCs for Noobs', quantity: 4, price: 50 }
+  info request: 2
+  cache hit: info:2
+  invalidate book 2: removed from the cache
+  invalidate book 2: was not in the cache
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog1:4000
+  { title: 'RPCs for Noobs', quantity: 4, price: 51 }
+  info request: 2
+  cache hit: info:2
+  invalidate book 2: removed from the cache
+  invalidate book 2: was not in the cache
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog2:4000
+  { title: 'RPCs for Noobs', quantity: 4, price: 52 }
+  invalidate book 2: removed from the cache
+  invalidate book 2: was not in the cache
+  invalidate book 2: was not in the cache
+  info request: 2
+  cache miss: info:2
+  catalog request /info/2 -> http://catalog1:4000
+  { title: 'RPCs for Noobs', quantity: 4, price: 50 }
+  info request: 2
+  cache hit: info:2
+
+================================================================
+PART 11 - performance: node tests/testPerformance.js (fresh data/, 200 requests for each test)
 ================================================================
 Bazar.com performance test, 200 requests for each test
 
