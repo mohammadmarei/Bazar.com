@@ -2,7 +2,7 @@
 
 Distributed and Operating Systems, Fall 2026
 
-Team: Ameen Salahaldeen, Mohammad Marei
+Team: Ameen Salahat, Mohammed Marei
 
 ## 1. Overview
 
@@ -180,6 +180,7 @@ You need Docker Desktop and Node.js 18 or newer. From the project folder:
 docker compose up --build                       # starts the five containers
 node client/client.js demo                      # in another terminal
 node client/client.js info 2                    # or one command at a time
+node tests/cacheTest.js                         # the cache consistency test
 node tests/testPerformance.js                   # the measurements (docker must be running)
 node tests/plotPerformance.js                   # the plots from docs/performance.csv
 docker compose down                             # stop
