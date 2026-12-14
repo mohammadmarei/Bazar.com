@@ -2,7 +2,7 @@
 
 Distributed and Operating Systems, Fall 2026
 
-Team: Ameen Salahaldeen, Mohammad Marei
+Team: Ameen Salahat, Mohammed Marei
 
 ## 1. Overview
 

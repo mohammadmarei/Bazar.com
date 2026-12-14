@@ -6,7 +6,7 @@ Bazar.com is a small online book store with seven books, built from three micros
 The services talk to each other with HTTP REST calls, and each one runs in its own Docker
 container.
 
-Team: Ameen Salahaldeen, Mohammad Marei
+Team: Ameen Salahat, Mohammed Marei
 
 ## Architecture
 
@@ -150,12 +150,14 @@ in `docker-compose.yml` (for example `"4005:4000"`).
 - [docs/lab2-design.md](docs/lab2-design.md): Lab 2 design: the cache, load balancing,
   replication, how to run, tradeoffs, known problems and possible improvements
 - [docs/lab2-output.txt](docs/lab2-output.txt): output of every part of Lab 2 (cache hit and
-  miss, round-robin, invalidate, sync, a replica going down) and of the performance test
+  miss, round-robin, invalidate, sync, a replica going down and recovering), of the cache
+  consistency test and of the performance test
 - [docs/performance.md](docs/performance.md): response times with and without the cache, the
   cost of cache consistency, tables and plots
 
-To measure again (with the five containers running):
+To test and measure again (with the five containers running):
 ```
+node tests/cacheTest.js           # checks that purchases and updates remove old values from the cache
 node tests/testPerformance.js      # 200 requests for each test, saves docs/performance.csv
 node tests/plotPerformance.js      # draws the plots in docs/ from the csv
 ```
@@ -166,7 +168,7 @@ node tests/plotPerformance.js      # draws the plots in docs/ from the csv
 client/client.js          command line client
 docker-compose.yml        runs the five containers
 docs/                     design documents, sample output and performance results
-tests/                    performance test and plots
+tests/                    cache consistency test, performance test and plots
 src/catalog/              catalog service
 src/order/                order service
 src/front-end/            frontend service
